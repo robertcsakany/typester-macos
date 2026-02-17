@@ -65,6 +65,12 @@ class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var muteSystemAudio: Bool = false {
+        didSet {
+            saveMuteSystemAudio()
+        }
+    }
+
     private let shortcutKeysKey = "shortcutKeys"
     private let sttProviderKey = "sttProvider"
     private let activationModeKey = "activationMode"
@@ -72,6 +78,7 @@ class SettingsStore: ObservableObject {
     private let languageHintsKey = "languageHints"
     private let selectedMicrophoneKey = "selectedMicrophone"
     private let dictionaryTermsKey = "dictionaryTerms"
+    private let muteSystemAudioKey = "muteSystemAudio"
     private let keychainService = "com.typester.api"
     private let sonioxKeychainAccount = "soniox-api-key"
     private let deepgramKeychainAccount = "deepgram-api-key"
@@ -84,6 +91,7 @@ class SettingsStore: ObservableObject {
         loadSelectedMicrophone()
         loadDictionaryTerms()
         loadSTTProvider()
+        loadMuteSystemAudio()
         syncLaunchAtLoginStatus()
     }
 
@@ -168,6 +176,14 @@ class SettingsStore: ObservableObject {
 
     private func saveSTTProvider() {
         UserDefaults.standard.set(sttProvider.rawValue, forKey: sttProviderKey)
+    }
+
+    private func loadMuteSystemAudio() {
+        muteSystemAudio = UserDefaults.standard.bool(forKey: muteSystemAudioKey)
+    }
+
+    private func saveMuteSystemAudio() {
+        UserDefaults.standard.set(muteSystemAudio, forKey: muteSystemAudioKey)
     }
 
     // MARK: - API keys (Keychain)

@@ -18,6 +18,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     Toggle("Open at login", isOn: $settings.launchAtLogin)
+                    Toggle("Mute system audio while recording", isOn: $settings.muteSystemAudio)
                 }
 
                 Section("Speech-to-text provider") {
@@ -186,7 +187,7 @@ struct SettingsView: View {
             .padding(.vertical, 10)
         }
         .frame(width: 500)
-        .frame(minHeight: 620)
+        .frame(minHeight: 660)
         .sheet(isPresented: $showingAddTerm) {
             AddTermView { term in
                 if !settings.dictionaryTerms.contains(term) {

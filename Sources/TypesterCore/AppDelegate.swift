@@ -58,6 +58,10 @@ public class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    public func applicationWillTerminate(_ notification: Notification) {
+        SystemAudioMuter.shared.unmute()
+    }
+
     @objc private func settingsChanged() {
         HotkeyManager.shared.registerHotkey()
         updateMonitoringMode()
@@ -93,6 +97,7 @@ public class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self.isRecording = false
             self.statusItem.button?.image = self.normalIcon
             self.rebuildMenu()
+            SystemAudioMuter.shared.unmute()
         }
 
         sttProvider.onTranscript = { [weak self] text, isFinal in
@@ -134,6 +139,7 @@ public class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self.subtitleOverlay.hide()
             self.rebuildMenu()
             self.audioRecorder.stopRecording()
+            SystemAudioMuter.shared.unmute()
             self.showError(error)
         }
     }
@@ -530,6 +536,10 @@ public class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Start audio immediately - it will buffer while WebSocket connects
         audioRecorder.startRecording()
         sttProvider.connect()
+
+        if SettingsStore.shared.muteSystemAudio {
+            SystemAudioMuter.shared.mute()
+        }
     }
 
     private func stopRecording() {
@@ -543,6 +553,8 @@ public class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         isRecording = false
         statusItem.button?.image = normalIcon
         rebuildMenu()
+
+        SystemAudioMuter.shared.unmute()
 
         audioRecorder.stopRecording()
 
