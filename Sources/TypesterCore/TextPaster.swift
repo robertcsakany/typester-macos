@@ -21,6 +21,15 @@ class TextPaster {
         }
     }
 
+    static func resetPermission(service: String) {
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.typester.app"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = ["reset", service, bundleID]
+        try? process.run()
+        process.waitUntilExit()
+    }
+
     // MARK: - Paste
 
     func paste(_ text: String) {

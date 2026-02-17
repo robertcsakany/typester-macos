@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var showSonioxKey = false
     @State private var showDeepgramKey = false
     @State private var micPermissionGranted = false
+    @State private var micPermissionDenied = false
     @State private var accessibilityGranted = false
     @State private var showingAddTerm = false
 
@@ -140,6 +141,13 @@ struct SettingsView: View {
 
                         if micPermissionGranted {
                             Text("Granted").foregroundStyle(.secondary)
+                        } else if micPermissionDenied {
+                            Button("Reset & Request") {
+                                TextPaster.resetPermission(service: "Microphone")
+                                requestMicPermission()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         } else {
                             Button("Request") {
                                 requestMicPermission()
@@ -161,7 +169,8 @@ struct SettingsView: View {
                         if accessibilityGranted {
                             Text("Granted").foregroundStyle(.secondary)
                         } else {
-                            Button("Open Settings") {
+                            Button("Reset & Re-grant") {
+                                TextPaster.resetPermission(service: "Accessibility")
                                 TextPaster.openAccessibilitySettings()
                             }
                             .buttonStyle(.bordered)
@@ -275,7 +284,9 @@ struct SettingsView: View {
     }
 
     private func checkMicPermission() {
-        micPermissionGranted = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let status = AVCaptureDevice.authorizationStatus(for: .audio)
+        micPermissionGranted = status == .authorized
+        micPermissionDenied = status == .denied || status == .restricted
     }
 
     private func requestMicPermission() {

@@ -94,6 +94,19 @@ class AudioRecorder {
         let inputNode = audioEngine.inputNode
         let inputFormat = inputNode.outputFormat(forBus: 0)
 
+        // Validate input format — outputFormat can return 0 channels/0 Hz
+        // when the selected microphone is unavailable, causing installTap
+        // to throw an uncatchable ObjC exception (abort).
+        guard inputFormat.channelCount > 0, inputFormat.sampleRate > 0 else {
+            Debug.log("Invalid input format: \(inputFormat.channelCount) ch, \(inputFormat.sampleRate) Hz")
+            onError?("Microphone unavailable — check your audio input device")
+            audioEngine.stop()
+            self.audioEngine = nil
+            return
+        }
+
+        Debug.log("Input format: \(inputFormat.channelCount) ch, \(inputFormat.sampleRate) Hz")
+
         // Target format: 16kHz mono PCM (Soniox requirement)
         guard let targetFormat = AVAudioFormat(
             commonFormat: .pcmFormatInt16,
@@ -105,15 +118,26 @@ class AudioRecorder {
             return
         }
 
-        guard let converter = AVAudioConverter(from: inputFormat, to: targetFormat) else {
+        // Use a standard 48kHz Float32 mono tap format for the installTap call.
+        // This lets AVFAudio's internal converter handle the hardware format
+        // negotiation (e.g. 96kHz -> 48kHz), which is more reliable than
+        // passing nil or the raw hardware format.
+        let tapFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: 48000,
+            channels: 1,
+            interleaved: false
+        )!
+
+        guard let converter = AVAudioConverter(from: tapFormat, to: targetFormat) else {
             onError?("Failed to create audio converter")
             return
         }
 
         let inputBufferSize: AVAudioFrameCount = 4096
-        let outputBufferSize = AVAudioFrameCount(Double(inputBufferSize) * (16000.0 / inputFormat.sampleRate))
+        let outputBufferSize = AVAudioFrameCount(Double(inputBufferSize) * (16000.0 / tapFormat.sampleRate))
 
-        inputNode.installTap(onBus: 0, bufferSize: inputBufferSize, format: inputFormat) { [weak self] buffer, _ in
+        inputNode.installTap(onBus: 0, bufferSize: inputBufferSize, format: tapFormat) { [weak self] buffer, _ in
             guard let self = self else { return }
 
             guard let outputBuffer = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: outputBufferSize) else {
